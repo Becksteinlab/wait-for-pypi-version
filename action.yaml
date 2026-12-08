@@ -100,9 +100,13 @@ runs:
                     keys = sorted(versions.keys(), key=version_key)
                     print("Available versions:", keys[-10:])  # Show last 10 versions
                     if versions.get(version):
-                        print(f"✓ Version {version} is listed by the {repo_name} JSON API")
+                        print(
+                            f"OK: Version {version} is listed by the {repo_name} JSON API"
+                        )
                         return True
-                    print(f"✗ Version {version} is NOT listed by the {repo_name} JSON API")
+                    print(
+                        f"MISS: Version {version} is NOT listed by the {repo_name} JSON API"
+                    )
                 except Exception as e:
                     print(f"Error checking version: {e}")
                 print(
@@ -130,7 +134,9 @@ runs:
                 r = subprocess.run(cmd, capture_output=True, text=True)
                 wheels = sorted(dest.glob("*.whl"))
                 if r.returncode == 0 and len(wheels) == 1:
-                    print(f"✓ Version {version} downloaded with pip from {index_url}")
+                    print(
+                        f"OK: Version {version} downloaded with pip from {index_url}"
+                    )
                     return wheels[0]
                 if r.returncode == 0:
                     print(f"Expected exactly one wheel in {dest}, found {wheels}")
