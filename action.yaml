@@ -28,6 +28,10 @@ outputs:
     description: 'Path to the wheel downloaded from PyPI or TestPyPI'
     value: ${{ steps.wait.outputs.wheel }}
 
+branding:
+  icon: package
+  color: blue
+
 runs:
   using: composite
   steps:

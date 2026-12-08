@@ -1,0 +1,93 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "0 6 * * 1"
+
+jobs:
+  success:
+    name: success (${{ matrix.os }}, ${{ matrix.target.repository }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        target:
+          - { repository: pypi, package: idna, version: "3.10" }
+          - { repository: testpypi, package: six, version: "1.16.0" }
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Wait for version and download wheel
+        id: wait
+        uses: ./
+        with:
+          repository: ${{ matrix.target.repository }}
+          package: ${{ matrix.target.package }}
+          version: ${{ matrix.target.version }}
+          max_attempts: "5"
+          wait_seconds: "2"
+
+      - name: Assert wheel output and install
+        shell: bash
+        run: |
+          set -euo pipefail
+          wheel="${{ steps.wait.outputs.wheel }}"
+          if [ -z "$wheel" ]; then
+            echo "ERROR: wheel output is empty"
+            exit 1
+          fi
+          if [ ! -f "$wheel" ]; then
+            echo "ERROR: wheel file does not exist: $wheel"
+            exit 1
+          fi
+          echo "Wheel: $wheel"
+          python -m pip install --upgrade pip
+          python -m pip install "$wheel"
+
+  failure:
+    name: failure (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Wait for nonexistent version (expect failure)
+        id: wait
+        continue-on-error: true
+        uses: ./
+        with:
+          repository: pypi
+          package: idna
+          version: "99.99.99"
+          max_attempts: "1"
+          wait_seconds: "1"
+
+      - name: Assert action failed
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ steps.wait.outcome }}" != "failure" ]; then
+            echo "ERROR: expected action to fail, got outcome=${{ steps.wait.outcome }}"
+            exit 1
+          fi
+          echo "Action failed as expected"

@@ -82,6 +82,15 @@ The wheel is stored under `$RUNNER_TEMP/wait-for-pypi-version/<repository>/`.
 * `pip download` selects the wheel matching the runner's platform and Python
   version.
 
+## Versioning
+
+Pin the action to the moving major tag `@v1`, or to a full release tag such as
+`@v1.0.0`.
+
+Maintainers publish releases as annotated tags `vX.Y.Z`. After CI is green on
+the release commit, the major tag (`v1`) is moved to the same commit so
+consumers on `@v1` pick up compatible updates without changing their workflows.
+
 ## License
 
 MIT, see [LICENSE](LICENSE).
